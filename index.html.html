@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ByteFacts — Tech Facts & Knowledge Powered by Gemini</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <!-- Tailwind Configuration for Fonts & Dark Mode -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              900: '#1e3a8a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Custom scrollbar & subtle editorial transitions */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(156, 163, 175, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(156, 163, 175, 0.7);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes pulse-subtle {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+    .animate-pulse-subtle {
+      animation: pulse-subtle 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200 selection:bg-blue-600 selection:text-white">
+
+  <!-- Toast Notification Container (Replaces alert) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Sticky Header & Navigation -->
+  <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 transition-colors">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-4">
+        
+        <!-- Brand Logo -->
+        <a href="#" onclick="resetFilters(event)" class="flex items-center gap-2.5 group shrink-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white shadow-sm group-hover:shadow-md transition-all">
+            <!-- Sleek Circuit/Spark Icon -->
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </div>
+          <div class="flex flex-col">
+            <span class="font-bold text-lg tracking-tight leading-none text-slate-900 dark:text-white">ByteFacts</span>
+            <span class="text-[10px] font-mono uppercase tracking-widest text-blue-600 dark:text-blue-400 font-semibold mt-0.5">Gemini Powered</span>
+          </div>
+        </a>
+
+        <!-- Search Bar (Desktop) -->
+        <div class="hidden md:flex items-center flex-1 max-w-md mx-4">
+          <div class="relative w-full">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+            <input 
+              type="text" 
+              id="search-input"
+              oninput="handleSearch(this.value)"
+              placeholder="Search facts, topics, keywords..." 
+              class="w-full pl-10 pr-4 py-1.5 text-sm bg-slate-100/80 dark:bg-slate-800/80 border border-transparent focus:border-blue-500 focus:bg-white dark:focus:bg-slate-900 rounded-xl outline-none transition-all placeholder:text-slate-400"
+            />
+          </div>
+        </div>
+
+        <!-- Header Actions -->
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+          <!-- API Status & Settings Button -->
+          <button 
+            onclick="openSettingsModal()" 
+            class="flex items-center gap-2 px-3 py-2 text-xs sm:text-sm font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/70 transition-all"
+            title="Configure Gemini API Key"
+          >
+            <span id="api-status-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+            <span id="api-status-text" class="hidden sm:inline font-mono text-xs">Demo Mode</span>
+            <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+          </button>
+
+          <!-- Generate New Post Button -->
+          <button 
+            onclick="openGenerateModal()" 
+            class="flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-sm hover:shadow transition-all active:scale-[0.98]"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 4v16m8-8H4"/>
+            </svg>
+            <span>Generate <span class="hidden sm:inline">Post</span></span>
+          </button>
+
+          <!-- Dark Mode Toggle -->
+          <button 
+            onclick="toggleDarkMode()" 
+            class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-all"
+            aria-label="Toggle Dark Mode"
+          >
+            <svg id="sun-icon" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+            </svg>
+            <svg id="moon-icon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Category Filter Pills Bar -->
+      <div class="flex items-center gap-2 py-3 overflow-x-auto no-scrollbar border-t border-slate-100 dark:border-slate-800/60" id="category-pills">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-10">
+
+    <!-- Mobile Search Input -->
+    <div class="md:hidden">
+      <div class="relative w-full">
+        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+        </svg>
+        <input 
+          type="text" 
+          oninput="handleSearch(this.value)"
+          placeholder="Search tech facts..." 
+          class="w-full pl-10 pr-4 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl outline-none focus:border-blue-500"
+        />
+      </div>
+    </div>
+
+    <!-- Hero Section: Featured Tech Fact of the Day -->
+    <section class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white p-6 sm:p-10 shadow-lg border border-slate-800">
+      <!-- Subtle decorative background grid -->
+      <div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: radial-gradient(#60a5fa 1px, transparent 1px); background-size: 24px 24px;"></div>
+      
+      <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="space-y-3 max-w-3xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-300 text-xs font-mono uppercase tracking-wider">
+            <span class="w-2 h-2 rounded-full bg-blue-400 animate-ping"></span>
+            Tech Fact of the Day
+          </div>
+          
+          <h1 id="daily-fact-title" class="text-2xl sm:text-3xl font-bold tracking-tight text-white leading-snug">
+            The First Computer "Bug" Was an Actual Moth
+          </h1>
+          
+          <p id="daily-fact-body" class="text-slate-300 text-sm sm:text-base leading-relaxed">
+            In September 1947, Grace Hopper and her team working on the Harvard Mark II electromechanical computer discovered a real moth trapped in Relay #70. They taped it into the logbook with the note: "First actual case of bug being found."
+          </p>
+
+          <div class="pt-1 flex items-center gap-3 text-xs font-mono text-slate-400">
+            <span id="daily-fact-category" class="px-2.5 py-0.5 rounded-md bg-white/10 text-slate-200">Computing History</span>
+            <span>•</span>
+            <span id="daily-fact-source">Verified Archival Fact</span>
+          </div>
+        </div>
+
+        <div class="shrink-0 flex flex-col sm:flex-row lg:flex-col gap-3">
+          <button 
+            id="refresh-fact-btn"
+            onclick="refreshDailyFact()"
+            class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white text-slate-900 hover:bg-blue-50 font-semibold text-sm shadow-md transition-all active:scale-[0.98]"
+          >
+            <svg id="refresh-fact-icon" class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+            </svg>
+            <span>Refresh Fact with Gemini</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section Header & Sort/Count Info -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-4">
+      <div>
+        <h2 id="feed-heading" class="text-xl font-bold tracking-tight text-slate-900 dark:text-white">Latest Tech Knowledge</h2>
+        <p class="text-sm text-slate-500 dark:text-slate-400">Deep dives, engineering marvels, and bite-sized computer science insights.</p>
+      </div>
+      <div class="flex items-center gap-3 text-xs font-mono text-slate-500 dark:text-slate-400">
+        <span id="article-count">6 articles</span>
+        <button onclick="resetAllData()" class="text-slate-400 hover:text-red-500 underline transition-colors" title="Restore default posts">Reset Feed</button>
+      </div>
+    </div>
+
+    <!-- Blog Card Grid -->
+    <section id="articles-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <!-- Cards injected dynamically by JS -->
+    </section>
+
+    <!-- Empty State -->
+    <div id="empty-state" class="hidden text-center py-16 px-4 rounded-2xl border border-dashed border-slate-300 dark:border-slate-800">
+      <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+      </div>
+      <h3 class="text-base font-semibold text-slate-900 dark:text-white">No matching articles found</h3>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">Try clearing your search filter or generate a brand-new article on this topic using Gemini!</p>
+      <button onclick="openGenerateModal()" class="mt-4 px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors">
+        Generate with Gemini
+      </button>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 dark:border-slate-800 mt-16 py-8 bg-white dark:bg-slate-900/50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
+      <div class="flex items-center gap-2">
+        <span class="font-bold text-slate-800 dark:text-slate-200">ByteFacts</span>
+        <span>•</span>
+        <span>Editorial Tech Knowledge & AI Discovery</span>
+      </div>
+      <div class="font-mono">
+        Powered by <span class="text-blue-600 dark:text-blue-400 font-semibold">Google Gemini 2.5 Flash</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: FULL ARTICLE READER                                          -->
+  <!-- ===================================================================== -->
+  <div id="article-modal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-950/60 backdrop-blur-sm p-4 sm:p-6 md:p-10">
+    <div class="min-h-full flex items-center justify-center">
+      <div class="relative w-full max-w-3xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden my-auto">
+        
+        <!-- Modal Top Bar -->
+        <div class="sticky top-0 z-20 flex items-center justify-between px-6 py-4 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-100 dark:border-slate-800">
+          <div class="flex items-center gap-2.5">
+            <span id="modal-category" class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400">
+              AI & ML
+            </span>
+            <span id="modal-meta" class="text-xs font-mono text-slate-400">
+              Dec 8, 2026 • 4 min read
+            </span>
+          </div>
+          <button onclick="closeArticleModal()" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Article Content -->
+        <div class="p-6 sm:p-8 space-y-6">
+          <h2 id="modal-title" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">
+            Article Title
+          </h2>
+
+          <p id="modal-summary" class="text-base sm:text-lg text-slate-600 dark:text-slate-300 font-medium leading-relaxed border-l-4 border-blue-500 pl-4">
+            Article summary goes here.
+          </p>
+
+          <!-- Interactive Gemini AI Tools inside Article -->
+          <div class="flex flex-wrap items-center gap-3 pt-2">
+            <button 
+              id="eli5-btn"
+              onclick="triggerArticleAI('eli5')"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/70 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-all"
+            >
+              <span>✨ Explain Like I'm 5</span>
+            </button>
+            <button 
+              id="related-fact-btn"
+              onclick="triggerArticleAI('related')"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-all"
+            >
+              <span>⚡ Generate Related Fact</span>
+            </button>
+          </div>
+
+          <!-- Dynamic AI Insight Box (Hidden until triggered) -->
+          <div id="article-ai-box" class="hidden rounded-xl p-4 sm:p-5 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-slate-800/90 dark:to-indigo-950/40 border border-blue-200/80 dark:border-indigo-800/50 space-y-2">
+            <div class="flex items-center justify-between">
+              <span id="article-ai-label" class="text-xs font-mono font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400">
+                Gemini Insight
+              </span>
+              <button onclick="document.getElementById('article-ai-box').classList.add('hidden')" class="text-xs text-slate-400 hover:text-slate-600">Dismiss</button>
+            </div>
+            <p id="article-ai-output" class="text-sm text-slate-800 dark:text-slate-200 leading-relaxed"></p>
+          </div>
+
+          <!-- Main Body Paragraphs -->
+          <div id="modal-body" class="space-y-4 text-slate-700 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
+            <!-- Paragraphs injected here -->
+          </div>
+
+          <!-- Key Takeaways Box -->
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 p-5 space-y-3">
+            <h4 class="text-xs font-mono uppercase tracking-wider font-bold text-slate-500 dark:text-slate-400 flex items-center gap-2">
+              <svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+              Key Takeaways
+            </h4>
+            <ul id="modal-takeaways" class="space-y-2 text-sm text-slate-700 dark:text-slate-300 list-disc list-inside">
+              <!-- Takeaways injected here -->
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: GENERATE NEW POST WITH GEMINI                                -->
+  <!-- ===================================================================== -->
+  <div id="generate-modal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="min-h-full flex items-center justify-center">
+      <div class="w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-5">
+        
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+              </svg>
+            </div>
+            <div>
+              <h3 class="font-bold text-lg text-slate-900 dark:text-white leading-none">Generate Tech Article</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Powered by Gemini 2.5 Flash Structured Output</p>
+            </div>
+          </div>
+          <button onclick="closeGenerateModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+
+        <form onsubmit="handleGenerateArticle(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-mono uppercase tracking-wider font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+              Category
+            </label>
+            <select id="gen-category" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm outline-none focus:border-blue-500">
+              <option value="AI & ML">AI & ML</option>
+              <option value="Hardware">Hardware</option>
+              <option value="Cybersecurity">Cybersecurity</option>
+              <option value="Space & Quantum">Space & Quantum</option>
+              <option value="Web & Cloud">Web & Cloud</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-mono uppercase tracking-wider font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+              Topic or Tech Concept (Optional)
+            </label>
+            <input 
+              type="text" 
+              id="gen-topic"
+              placeholder="e.g., How Zero-Knowledge Proofs work, Cosmic Ray Bit Flips..."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm outline-none focus:border-blue-500"
+            />
+            <p class="text-[11px] text-slate-400 mt-1">Leave blank for Gemini to pick a surprising tech fact automatically.</p>
+          </div>
+
+          <!-- Quick Prompt Suggestions -->
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="setTopicSuggestion('How GPS satellites account for Einstein\'s relativity')" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/50 text-slate-600 dark:text-slate-300 transition-colors">
+              + GPS & Relativity
+            </button>
+            <button type="button" onclick="setTopicSuggestion('Why silicon chips use extreme ultraviolet lithography')" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/50 text-slate-600 dark:text-slate-300 transition-colors">
+              + EUV Lithography
+            </button>
+            <button type="button" onclick="setTopicSuggestion('Subsea fiber optic cables & shark bites')" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-950/50 text-slate-600 dark:text-slate-300 transition-colors">
+              + Subsea Cables
+            </button>
+          </div>
+
+          <div class="pt-2 flex items-center justify-end gap-3">
+            <button type="button" onclick="closeGenerateModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+              Cancel
+            </button>
+            <button 
+              type="submit" 
+              id="gen-submit-btn"
+              class="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition-all disabled:opacity-60"
+            >
+              <span id="gen-btn-text">Generate Article</span>
+            </button>
+          </div>
+        </form>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: GEMINI API KEY SETTINGS                                      -->
+  <!-- ===================================================================== -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="min-h-full flex items-center justify-center">
+      <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-5">
+        
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
+          <h3 class="font-bold text-lg text-slate-900 dark:text-white">Gemini API Settings</h3>
+          <button onclick="closeSettingsModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="space-y-4">
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            Enter your Google Gemini API key to generate live tech articles, daily facts, and ELI5 explanations. Your key is stored locally in your browser's <code class="font-mono text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">localStorage</code>.
+          </p>
+
+          <div>
+            <label class="block text-xs font-mono uppercase tracking-wider font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
+              Gemini API Key
+            </label>
+            <input 
+              type="password" 
+              id="api-key-input"
+              placeholder="AIzaSy..."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-sm outline-none focus:border-blue-500"
+            />
+          </div>
+
+          <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/50 text-xs text-amber-800 dark:text-amber-300">
+            <strong>No API key?</strong> Leave it blank to use <strong>Demo Mode</strong>, which simulates Gemini 2.5 Flash responses with curated tech facts.
+          </div>
+
+          <div class="flex items-center justify-between pt-2">
+            <button onclick="clearApiKey()" class="text-xs font-medium text-red-500 hover:underline">
+              Clear Key (Use Demo)
+            </button>
+            <div class="flex items-center gap-2">
+              <button onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                Cancel
+              </button>
+              <button onclick="saveApiKey()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">
+                Save Key
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT APPLICATION LOGIC                                          -->
+  <!-- ===================================================================== -->
+  <script>
+    // --- 1. INITIAL DATA & CONSTANTS ---
+    const CATEGORIES = ['All', 'AI & ML', 'Hardware', 'Cybersecurity', 'Space & Quantum', 'Web & Cloud'];
+    
+    const INITIAL_ARTICLES = [
+      {
+        id: 'art-1',
+        title: 'Why Cosmic Rays Can Flip Bits in Your Computer Memory',
+        category: 'Hardware',
+        date: 'Dec 7, 2026',
+        readTime: '4 min read',
+        summary: 'High-energy subatomic particles from deep space regularly strike Earth’s atmosphere and can flip a 0 to a 1 inside standard RAM—a phenomenon known as a Single-Event Upset.',
+        content: [
+          'Every second, millions of high-energy protons and atomic nuclei from distant supernovae collide with Earth’s upper atmosphere. These collisions produce a shower of secondary particles, including neutrons and muons, that rain down onto the surface and pass right through buildings and silicon chips.',
+          'When a high-energy neutron strikes the silicon substrate of a DRAM cell or CPU cache, it generates a tiny localized burst of electrical charge. If that charge hits a memory capacitor storing a binary 0, it can flip its state to a binary 1—without leaving any physical damage behind.',
+          'In 2003, an electronic voting machine in Schaerbeek, Belgium recorded 4,096 extra votes for a candidate—an exact power of two (2^12)—which investigators traced to a single cosmic-ray bit flip. Today, data centers and spacecraft rely on Error-Correcting Code (ECC) memory and triple modular redundancy to detect and heal these silent corruptions in real time.'
+        ],
+        keyTakeaways: [
+          'Cosmic ray showers create neutrons capable of altering electrical charges inside modern nanometer-scale transistors.',
+          'Single-Event Upsets (SEUs) cause silent data corruption without permanently damaging hardware.',
+          'ECC RAM adds extra parity bits to automatically detect and correct single-bit flips in servers and satellites.'
+        ]
+      },
+      {
+        id: 'art-2',
+        title: 'How Transformers Actually "Pay Attention" to Context',
+        category: 'AI & ML',
+        date: 'Dec 6, 2026',
+        readTime: '5 min read',
+        summary: 'The self-attention mechanism revolutionized artificial intelligence by allowing models to weigh the relationship between every word in a sequence simultaneously rather than reading left-to-right.',
+        content: [
+          'Before 2017, natural language models processed text sequentially using Recurrent Neural Networks (RNNs). Reading one word at a time created a memory bottleneck: by the time a model reached the end of a long paragraph, details from the first sentence had begun to fade.',
+          'The Transformer architecture replaced sequential reading with Self-Attention. Instead of moving step-by-step, every token generates three vectors: a Query (what I am looking for), a Key (what I contain), and a Value (what information I pass forward).',
+          'By computing dot products between Queries and Keys across the entire context window in parallel, a model immediately knows that in the sentence "The animal didn’t cross the street because it was too tired," the word "it" strongly attends to "animal" rather than "street."'
+        ],
+        keyTakeaways: [
+          'Self-attention computes relationships between all tokens in parallel rather than sequentially.',
+          'Query, Key, and Value matrices enable dynamic context routing across thousands or millions of tokens.',
+          'Parallelizability allowed AI training to scale massively on modern GPU and TPU clusters.'
+        ]
+      },
+      {
+        id: 'art-3',
+        title: 'Post-Quantum Cryptography: Preparing for Q-Day',
+        category: 'Cybersecurity',
+        date: 'Dec 5, 2026',
+        readTime: '6 min read',
+        summary: 'Standard RSA encryption relies on the difficulty of factoring huge prime numbers—a math problem that fault-tolerant quantum computers will eventually solve in hours.',
+        content: [
+          'Almost every HTTPS connection, digital signature, and banking transaction today is protected by public-key cryptography such as RSA or Elliptic Curve Cryptography (ECC). Classical supercomputers would take millions of years to break a 2048-bit RSA key.',
+          'However, Shor’s algorithm demonstrates that a sufficiently powerful quantum computer could factor large integers exponentially faster, rendering current asymmetric encryption obsolete. Security researchers refer to this horizon as "Q-Day."',
+          'To defend against "Harvest Now, Decrypt Later" attacks, NIST standardized lattice-based cryptographic algorithms like ML-KEM (Kyber) and ML-DSA (Dilithium). Lattice problems involve finding the shortest vector in a high-dimensional grid—a challenge believed to be equally hard for both classical and quantum computers.'
+        ],
+        keyTakeaways: [
+          'Shor’s algorithm threatens RSA and Elliptic Curve encryption once large fault-tolerant quantum computers arrive.',
+          'Adversaries can intercept encrypted data today and decrypt it years later when quantum hardware matures.',
+          'Lattice-based cryptography (ML-KEM) is actively replacing legacy key-exchange protocols across modern browsers.'
+        ]
+      },
+      {
+        id: 'art-4',
+        title: 'Voyager 1 Is Still Running Assembly Code From 1977',
+        category: 'Space & Quantum',
+        date: 'Dec 4, 2026',
+        readTime: '5 min read',
+        summary: 'Over 15 billion miles from Earth in interstellar space, NASA’s Voyager 1 operates on three dual-redundant computers with less combined memory than a single modern JPEG image.',
+        content: [
+          'Launched in 1977, Voyager 1 carries 69.63 kilobytes of total memory across its three onboard computer systems: the Computer Command System, the Flight Data System, and the Attitude and Articulation Control System.',
+          'Because signals traveling at the speed of light take over 22 hours each way to reach the spacecraft, debugging hardware faults requires extraordinary engineering ingenuity. When a memory chip degraded in 2023, engineers transmitted garbled telemetry for months.',
+          'NASA engineers inspected printed schematics from the 1970s, divided the affected flight software into smaller chunks, and relocated them to healthy sections of memory—successfully restoring full science data transmission from interstellar space.'
+        ],
+        keyTakeaways: [
+          'Voyager 1 has roughly 69 KB of total memory—millions of times less than an entry-level smartphone.',
+          'Round-trip radio communication takes roughly 45 hours at the speed of light.',
+          'Engineers successfully patched corrupted 1970s assembly routines remotely across 15 billion miles.'
+        ]
+      },
+      {
+        id: 'art-5',
+        title: 'How QUIC and HTTP/3 Eliminated Head-of-Line Blocking',
+        category: 'Web & Cloud',
+        date: 'Dec 3, 2026',
+        readTime: '4 min read',
+        summary: 'By building HTTP/3 on top of UDP instead of TCP, modern web browsers load pages faster on unreliable mobile networks and switch seamlessly between Wi-Fi and 5G.',
+        content: [
+          'For decades, web traffic relied on TCP to guarantee that packets arrived in strict order. While reliable, TCP introduced Head-of-Line blocking: if a single packet dropped on a flaky cellular connection, every subsequent stream had to pause and wait for retransmission.',
+          'HTTP/3 solves this by running over QUIC, a transport protocol built on UDP. QUIC multiplexes independent streams over a single encrypted connection, meaning a lost packet in an image download never stalls CSS or API JSON streams.',
+          'Additionally, QUIC identifies connections using a cryptographic Connection ID rather than an IP address. When you walk out of your house and your phone switches from Wi-Fi to 5G, your video call or download continues without dropping the socket.'
+        ],
+        keyTakeaways: [
+          'HTTP/3 runs over QUIC (UDP) rather than traditional TCP.',
+          'Independent stream multiplexing prevents one lost packet from stalling the entire webpage.',
+          'Connection IDs allow seamless network transitions between Wi-Fi and cellular without re-handshaking.'
+        ]
+      },
+      {
+        id: 'art-6',
+        title: 'Why Modern SSDs Deliberately Leave Empty Space Invisible to You',
+        category: 'Hardware',
+        date: 'Dec 2, 2026',
+        readTime: '4 min read',
+        summary: 'Through a technique called Over-Provisioning, Solid State Drives reserve 7% to 28% of their raw NAND flash capacity to boost write speeds and prevent premature wear.',
+        content: [
+          'Unlike magnetic hard drives that can overwrite old data directly in place, NAND flash memory must erase an entire block of pages before writing new data to it. Doing this on the fly slows down write performance dramatically.',
+          'To keep drives fast, SSD controllers utilize Over-Provisioning—a hidden reserve of physical flash blocks invisible to your operating system. The controller uses this buffer for background garbage collection and wear leveling.',
+          'Wear leveling ensures that write cycles are distributed evenly across all NAND cells so no single block wears out early, extending the lifespan of consumer and enterprise SSDs by years.'
+        ],
+        keyTakeaways: [
+          'NAND flash cannot overwrite data in place; entire blocks must be erased before rewriting.',
+          'Over-provisioning reserves hidden flash blocks for background garbage collection.',
+          'Wear leveling distributes writes evenly across flash cells to maximize drive longevity.'
+        ]
+      }
+    ];
+
+    const DAILY_FACTS_DEMO = [
+      {
+        title: 'The First Computer "Bug" Was an Actual Moth',
+        body: 'In September 1947, Grace Hopper and her team working on the Harvard Mark II electromechanical computer discovered a real moth trapped in Relay #70. They taped it into the logbook with the note: "First actual case of bug being found."',
+        category: 'Computing History'
+      },
+      {
+        title: '99% of Transoceanic Internet Traffic Travels Under the Ocean',
+        body: 'Despite the popularity of satellites, roughly 99% of international data—including video calls, financial transactions, and cloud traffic—travels through over 500 fiber-optic cables laid across the ocean floor.',
+        category: 'Web & Cloud'
+      },
+      {
+        title: 'A Single EUV Lithography Machine Costs Over $350 Million',
+        body: 'ASML’s High-NA Extreme Ultraviolet lithography machines vaporize microscopic droplets of molten tin twice with a high-powered laser—50,000 times per second—to generate 13.5nm light capable of printing 2-nanometer chip features.',
+        category: 'Hardware'
+      },
+      {
+        title: 'GPS Satellites Must Adjust Clocks for Einstein’s Relativity',
+        body: 'Because GPS satellites orbit at 14,000 km/h in weaker gravity than Earth’s surface, Special and General Relativity cause their atomic clocks to run ~38 microseconds faster per day. Without relativistic corrections, GPS navigation would drift by 10 km daily.',
+        category: 'Space & Quantum'
+      }
+    ];
+
+    // --- 2. STATE MANAGEMENT ---
+    let articles = [];
+    let selectedCategory = 'All';
+    let searchQuery = '';
+    let activeArticle = null;
+    let demoFactIndex = 0;
+
+    // --- 3. INITIALIZATION ---
+    window.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      loadArticles();
+      updateApiStatusUI();
+      renderCategoryPills();
+      renderArticles();
+    });
+
+    function initTheme() {
+      const savedTheme = localStorage.getItem('bytefacts_theme');
+      if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    }
+
+    function toggleDarkMode() {
+      const html = document.documentElement;
+      html.classList.toggle('dark');
+      localStorage.setItem('bytefacts_theme', html.classList.contains('dark') ? 'dark' : 'light');
+    }
+
+    function loadArticles() {
+      try {
+        const stored = localStorage.getItem('bytefacts_articles');
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            articles = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.error('Failed to load stored articles:', e);
+      }
+      articles = [...INITIAL_ARTICLES];
+      saveArticles();
+    }
+
+    function saveArticles() {
+      try {
+        localStorage.setItem('bytefacts_articles', JSON.stringify(articles));
+      } catch (e) {
+        console.error('Failed to save articles:', e);
+      }
+    }
+
+    function resetAllData() {
+      articles = [...INITIAL_ARTICLES];
+      saveArticles();
+      selectedCategory = 'All';
+      searchQuery = '';
+      document.getElementById('search-input').value = '';
+      renderCategoryPills();
+      renderArticles();
+      showToast('Feed restored to default articles.');
+    }
+
+    // --- 4. API KEY & GEMINI CLIENT ---
+    function getApiKey() {
+      return (localStorage.getItem('bytefacts_gemini_key') || '').trim();
+    }
+
+    function updateApiStatusUI() {
+      const key = getApiKey();
+      const dot = document.getElementById('api-status-dot');
+      const text = document.getElementById('api-status-text');
+      if (key) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]';
+        text.textContent = 'Gemini Live';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+        text.textContent = 'Demo Mode';
+      }
+    }
+
+    function openSettingsModal() {
+      document.getElementById('api-key-input').value = getApiKey();
+      document.getElementById('settings-modal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settings-modal').classList.add('hidden');
+    }
+
+    function saveApiKey() {
+      const val = document.getElementById('api-key-input').value.trim();
+      if (val) {
+        localStorage.setItem('bytefacts_gemini_key', val);
+        showToast('Gemini API key saved! Live generation enabled.');
+      } else {
+        localStorage.removeItem('bytefacts_gemini_key');
+        showToast('Switched to Demo Mode.');
+      }
+      updateApiStatusUI();
+      closeSettingsModal();
+    }
+
+    function clearApiKey() {
+      localStorage.removeItem('bytefacts_gemini_key');
+      document.getElementById('api-key-input').value = '';
+      updateApiStatusUI();
+      showToast('API key cleared. Using Demo Mode.');
+    }
+
+    /**
+     * Calls Gemini 2.5 Flash REST API
+     * Supports optional JSON response schema for structured blog articles.
+     */
+    async function callGeminiAPI(prompt, expectJson = false) {
+      const apiKey = getApiKey();
+      if (!apiKey) {
+        throw new Error('NO_API_KEY');
+      }
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      
+      const payload = {
+        contents: [{
+          parts: [{ text: prompt }]
+        }],
+        generationConfig: {
+          temperature: 0.75,
+        }
+      };
+
+      if (expectJson) {
+        payload.generationConfig.responseMimeType = 'application/json';
+      }
+
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData?.error?.message || `API Error (${response.status})`);
+      }
+
+      const data = await response.json();
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!rawText) {
+        throw new Error('Empty response received from Gemini.');
+      }
+
+      if (expectJson) {
+        return JSON.parse(rawText);
+      }
+      return rawText.trim();
+    }
+
+    // --- 5. HERO: DAILY TECH FACT REFRESH ---
+    async function refreshDailyFact() {
+      const btn = document.getElementById('refresh-fact-btn');
+      const icon = document.getElementById('refresh-fact-icon');
+      const titleEl = document.getElementById('daily-fact-title');
+      const bodyEl = document.getElementById('daily-fact-body');
+      const catEl = document.getElementById('daily-fact-category');
+      const srcEl = document.getElementById('daily-fact-source');
+
+      btn.disabled = true;
+      icon.classList.add('animate-spin');
+
+      try {
+        const prompt = `Generate one fascinating, accurate, lesser-known tech or computer science fact. Return ONLY valid JSON with keys: "title" (concise headline under 12 words), "body" (2-3 engaging sentences explaining the fact), and "category" (one of: AI & ML, Hardware, Cybersecurity, Space & Quantum, Web & Cloud).`;
+        
+        const fact = await callGeminiAPI(prompt, true);
+        titleEl.textContent = fact.title;
+        bodyEl.textContent = fact.body;
+        catEl.textContent = fact.category || 'Tech Knowledge';
+        srcEl.textContent = 'Generated live by Gemini 2.5 Flash';
+        showToast('Refreshed daily fact with Gemini!');
+      } catch (err) {
+        // Fallback to Demo Mode cycling
+        await new Promise(r => setTimeout(r, 550));
+        demoFactIndex = (demoFactIndex + 1) % DAILY_FACTS_DEMO.length;
+        const fallback = DAILY_FACTS_DEMO[demoFactIndex];
+        titleEl.textContent = fallback.title;
+        bodyEl.textContent = fallback.body;
+        catEl.textContent = fallback.category;
+        srcEl.textContent = err.message === 'NO_API_KEY' ? 'Demo Mode Curated Fact' : 'Fallback Fact (Check API Key)';
+        if (err.message !== 'NO_API_KEY') {
+          showToast(`Gemini API error: ${err.message}`, 'error');
+        }
+      } finally {
+        btn.disabled = false;
+        icon.classList.remove('animate-spin');
+      }
+    }
+
+    // --- 6. BLOG GRID RENDERING & FILTERING ---
+    function renderCategoryPills() {
+      const container = document.getElementById('category-pills');
+      container.innerHTML = CATEGORIES.map(cat => {
+        const isActive = cat === selectedCategory;
+        const activeClasses = isActive
+          ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm'
+          : 'bg-slate-100/80 text-slate-600 hover:bg-slate-200/70 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-700';
+        return `
+          <button 
+            onclick="selectCategory('${cat}')"
+            class="px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all ${activeClasses}"
+          >
+            ${cat}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectCategory(cat) {
+      selectedCategory = cat;
+      renderCategoryPills();
+      renderArticles();
+    }
+
+    function handleSearch(val) {
+      searchQuery = val.toLowerCase().trim();
+      renderArticles();
+    }
+
+    function resetFilters(e) {
+      if (e) e.preventDefault();
+      selectedCategory = 'All';
+      searchQuery = '';
+      document.getElementById('search-input').value = '';
+      renderCategoryPills();
+      renderArticles();
+    }
+
+    function getCategoryBadgeStyle(category) {
+      const map = {
+        'AI & ML': 'bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border-purple-200/60 dark:border-purple-800/50',
+        'Hardware': 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200/60 dark:border-amber-800/50',
+        'Cybersecurity': 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border-rose-200/60 dark:border-rose-800/50',
+        'Space & Quantum': 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border-indigo-200/60 dark:border-indigo-800/50',
+        'Web & Cloud': 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-200/60 dark:border-emerald-800/50',
+      };
+      return map[category] || 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border-blue-200/60 dark:border-blue-800/50';
+    }
+
+    function renderArticles() {
+      const grid = document.getElementById('articles-grid');
+      const emptyState = document.getElementById('empty-state');
+      const countEl = document.getElementById('article-count');
+      const headingEl = document.getElementById('feed-heading');
+
+      const filtered = articles.filter(art => {
+        const matchesCat = selectedCategory === 'All' || art.category === selectedCategory;
+        const matchesSearch = !searchQuery || 
+          art.title.toLowerCase().includes(searchQuery) ||
+          art.summary.toLowerCase().includes(searchQuery) ||
+          art.category.toLowerCase().includes(searchQuery);
+        return matchesCat && matchesSearch;
+      });
+
+      headingEl.textContent = selectedCategory === 'All' ? 'Latest Tech Knowledge' : `${selectedCategory} Insights`;
+      countEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'article' : 'articles'}`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      grid.innerHTML = filtered.map(art => `
+        <article 
+          onclick="openArticleModal('${art.id}')"
+          class="group cursor-pointer flex flex-col justify-between rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-6 shadow-sm hover:shadow-md hover:border-blue-400/60 dark:hover:border-blue-500/50 transition-all duration-200"
+        >
+          <div class="space-y-3.5">
+            <!-- Top Meta Row -->
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-md text-[11px] font-mono font-semibold border ${getCategoryBadgeStyle(art.category)}">
+                ${escapeHTML(art.category)}
+              </span>
+              ${art.isGenerated ? `<span class="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-600/10 text-blue-600 dark:text-blue-400 font-semibold">✨ AI Generated</span>` : ''}
+            </div>
+
+            <!-- Title -->
+            <h3 class="text-lg font-bold tracking-tight text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors leading-snug">
+              ${escapeHTML(art.title)}
+            </h3>
+
+            <!-- Summary -->
+            <p class="text-sm text-slate-600 dark:text-slate-400 line-clamp-3 leading-relaxed">
+              ${escapeHTML(art.summary)}
+            </p>
+          </div>
+
+          <!-- Card Footer -->
+          <div class="pt-5 mt-5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs font-mono text-slate-400">
+            <span>${escapeHTML(art.date)} • ${escapeHTML(art.readTime)}</span>
+            <span class="text-blue-600 dark:text-blue-400 font-semibold group-hover:translate-x-0.5 transition-transform">Read →</span>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    // --- 7. ARTICLE READER & IN-ARTICLE GEMINI FEATURES ---
+    function openArticleModal(id) {
+      const art = articles.find(a => a.id === id);
+      if (!art) return;
+      activeArticle = art;
+
+      document.getElementById('modal-category').textContent = art.category;
+      document.getElementById('modal-meta').textContent = `${art.date} • ${art.readTime}`;
+      document.getElementById('modal-title').textContent = art.title;
+      document.getElementById('modal-summary').textContent = art.summary;
+
+      const bodyContainer = document.getElementById('modal-body');
+      bodyContainer.innerHTML = art.content.map(p => `<p>${escapeHTML(p)}</p>`).join('');
+
+      const takeawaysContainer = document.getElementById('modal-takeaways');
+      takeawaysContainer.innerHTML = art.keyTakeaways.map(t => `<li>${escapeHTML(t)}</li>`).join('');
+
+      // Reset AI Insight Box
+      document.getElementById('article-ai-box').classList.add('hidden');
+      document.getElementById('article-ai-output').textContent = '';
+
+      document.getElementById('article-modal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeArticleModal() {
+      document.getElementById('article-modal').classList.add('hidden');
+      document.body.style.overflow = '';
+      activeArticle = null;
+    }
+
+    async function triggerArticleAI(mode) {
+      if (!activeArticle) return;
+
+      const box = document.getElementById('article-ai-box');
+      const label = document.getElementById('article-ai-label');
+      const output = document.getElementById('article-ai-output');
+      const eli5Btn = document.getElementById('eli5-btn');
+      const relBtn = document.getElementById('related-fact-btn');
+
+      box.classList.remove('hidden');
+      label.textContent = mode === 'eli5' ? '✨ Explain Like I’m 5 (Gemini)' : '⚡ Related Tech Fact (Gemini)';
+      output.innerHTML = '<span class="animate-pulse-subtle font-mono text-xs text-blue-600 dark:text-blue-400">Thinking with Gemini 2.5 Flash...</span>';
+
+      eli5Btn.disabled = true;
+      relBtn.disabled = true;
+
+      try {
+        const prompt = mode === 'eli5'
+          ? `Explain the core concept of this tech article as if I am 5 years old, using a fun, simple everyday analogy in 3 short sentences. Article Title: "${activeArticle.title}". Summary: "${activeArticle.summary}".`
+          : `Share one surprising, lesser-known bonus tech fact directly related to the topic "${activeArticle.title}" (${activeArticle.category}). Keep it concise (2-3 sentences).`;
+
+        const responseText = await callGeminiAPI(prompt, false);
+        output.textContent = responseText;
+      } catch (err) {
+        // Simulated Demo Fallback
+        await new Promise(r => setTimeout(r, 600));
+        if (mode === 'eli5') {
+          output.textContent = `Imagine your computer is like a giant library of tiny light switches. "${activeArticle.title}" is basically about how engineers keep those switches super fast, organized, and safe from invisible cosmic hiccups so your games and videos never freeze! (Demo Mode)`;
+        } else {
+          output.textContent = `Bonus Fact: Early mainframe engineers used physical magnetic core memory—tiny ferrite rings hand-woven with copper wires—which retained data even when power was completely shut off! (Demo Mode)`;
+        }
+      } finally {
+        eli5Btn.disabled = false;
+        relBtn.disabled = false;
+      }
+    }
+
+    // --- 8. GENERATE NEW ARTICLE MODAL & LOGIC ---
+    function openGenerateModal() {
+      document.getElementById('generate-modal').classList.remove('hidden');
+    }
+
+    function closeGenerateModal() {
+      document.getElementById('generate-modal').classList.add('hidden');
+    }
+
+    function setTopicSuggestion(text) {
+      document.getElementById('gen-topic').value = text;
+    }
+
+    async function handleGenerateArticle(e) {
+      e.preventDefault();
+      const category = document.getElementById('gen-category').value;
+      const topicInput = document.getElementById('gen-topic').value.trim();
+      const submitBtn = document.getElementById('gen-submit-btn');
+      const btnText = document.getElementById('gen-btn-text');
+
+      submitBtn.disabled = true;
+      btnText.textContent = 'Generating with Gemini...';
+
+      const todayStr = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+      try {
+        const topicInstruction = topicInput
+          ? `specifically about "${topicInput}"`
+          : `about an intriguing, real-world engineering marvel or computer science phenomenon in the "${category}" domain`;
+
+        const prompt = `Write a clean, authoritative, engaging editorial tech knowledge blog post ${topicInstruction}.
+Return ONLY valid JSON with this exact schema:
+{
+  "title": "Catchy editorial headline",
+  "category": "${category}",
+  "readTime": "4 min read",
+  "summary": "A crisp 2-sentence executive summary.",
+  "content": ["Paragraph 1 (detailed explanation)", "Paragraph 2 (technical mechanism or real-world example)", "Paragraph 3 (why it matters today)"],
+  "keyTakeaways": ["Takeaway 1", "Takeaway 2", "Takeaway 3"]
+}`;
+
+        const generated = await callGeminiAPI(prompt, true);
+
+        const newPost = {
+          id: 'art-' + Date.now(),
+          title: generated.title || topicInput || `Deep Dive into ${category}`,
+          category: CATEGORIES.includes(generated.category) ? generated.category : category,
+          date: todayStr,
+          readTime: generated.readTime || '4 min read',
+          summary: generated.summary || 'Generated insights powered by Google Gemini.',
+          content: Array.isArray(generated.content) ? generated.content : [String(generated.content)],
+          keyTakeaways: Array.isArray(generated.keyTakeaways) ? generated.keyTakeaways : ['Generated via Gemini 2.5 Flash'],
+          isGenerated: true
+        };
+
+        articles.unshift(newPost);
+        saveArticles();
+        selectedCategory = 'All';
+        renderCategoryPills();
+        renderArticles();
+        closeGenerateModal();
+        document.getElementById('gen-topic').value = '';
+        showToast('New Gemini article published to your feed!');
+        openArticleModal(newPost.id);
+
+      } catch (err) {
+        // Demo Mode Fallback Generation
+        await new Promise(r => setTimeout(r, 850));
+        const fallbackTopic = topicInput || `How ${category} Systems Scale Under Extreme Load`;
+        const demoPost = {
+          id: 'art-' + Date.now(),
+          title: fallbackTopic,
+          category: category,
+          date: todayStr,
+          readTime: '3 min read',
+          summary: `An architectural breakdown of ${fallbackTopic}, exploring the hidden hardware and software trade-offs that make modern computing reliable at global scale.`,
+          content: [
+            `Modern ${category} engineering relies on balancing raw throughput with deterministic latency. When systems scale from thousands to billions of operations per second, subtle bottlenecks in memory bandwidth and network serialization become the primary limiting factors.`,
+            `To overcome physical constraints, engineers rely on layered caching, asynchronous event loops, and hardware-accelerated cryptography. Rather than waiting on slow disk or network I/O, modern runtimes pipeline instructions speculatively.`,
+            `Add your Google Gemini API key in Settings to generate custom, deeply researched articles on any technical topic in real time.`
+          ],
+          keyTakeaways: [
+            `Generated in Demo Mode for category: ${category}.`,
+            'Real-world systems trade memory overhead for predictable low-latency execution.',
+            'Configure a Gemini API key in the top bar for live AI-researched articles.'
+          ],
+          isGenerated: true
+        };
+
+        articles.unshift(demoPost);
+        saveArticles();
+        selectedCategory = 'All';
+        renderCategoryPills();
+        renderArticles();
+        closeGenerateModal();
+        document.getElementById('gen-topic').value = '';
+        showToast(err.message === 'NO_API_KEY' ? 'Demo article created! Add an API key for live AI.' : `API Error (${err.message}) — created Demo post.`);
+        openArticleModal(demoPost.id);
+      } finally {
+        submitBtn.disabled = false;
+        btnText.textContent = 'Generate Article';
+      }
+    }
+
+    // --- 9. UTILITIES ---
+    function escapeHTML(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bgClass = type === 'error'
+        ? 'bg-red-600 text-white'
+        : 'bg-slate-900 dark:bg-white text-white dark:text-slate-900';
+
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2 transition-all duration-300 translate-y-2 opacity-0 ${bgClass}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 3400);
+    }
+
+    // Close modals on Escape key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeArticleModal();
+        closeGenerateModal();
+        closeSettingsModal();
+      }
+    });
+  </script>
+</body>
+</html>
